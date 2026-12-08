@@ -19,18 +19,30 @@ export default function ParcelCard({
   return (
     <article className="card">
       <header className="card-header">
-        <code>{trackingId}</code>
-        <span className="pill" style={{ backgroundColor: STATUS_COLOURS[status] || '#6b7280' }}>
+        <code className="tracking-id">{trackingId}</code>
+        <span className="pill" style={{ '--pill-color': STATUS_COLOURS[status] || '#64748b' }}>
           {status}
         </span>
       </header>
-      <p>To: <strong>{destinationCity}</strong></p>
-      <p>
-        {weightKg} kg · ₹{charge}
-        {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
-      </p>
+      <div className="card-destination-wrap">
+        <span className="card-destination-label">Destination</span>
+        <p className="card-destination">{destinationCity}</p>
+      </div>
+      <div className="card-meta-row">
+        <div className="card-meta-specs">
+          <span>{weightKg} kg</span>
+          {serviceType === 'express' ? (
+            <span className="express-tag">EXPRESS</span>
+          ) : (
+            <span className="service-tag">{serviceType}</span>
+          )}
+        </div>
+        <span className="card-charge">₹{charge}</span>
+      </div>
       {status === 'booked' && (
-        <button type="button" onClick={() => onCancel(trackingId)}>Cancel</button>
+        <div className="card-actions">
+          <button type="button" className="btn-danger-outline btn-sm" onClick={() => onCancel(trackingId)}>Cancel</button>
+        </div>
       )}
     </article>
   );

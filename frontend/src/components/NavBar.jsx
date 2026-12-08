@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function NavBar() {
@@ -11,18 +11,27 @@ export default function NavBar() {
   };
 
   return (
-    <nav className="navbar">
-      <strong>SwiftParcel</strong>
+    <nav className={`sidebar ${!token ? 'sidebar-guest' : ''}`} aria-label="Primary">
+      <div className="sidebar-brand-row">
+        <strong className="sidebar-brand">SwiftParcel</strong>
+      </div>
       {token ? (
         <>
-          <Link to="/book">Book Parcel</Link>
-          <Link to="/my-parcels">My Parcels</Link>
-          {role === 'agent' && <Link to="/agent">Agent Panel</Link>}
-          <span className="spacer">{customer.name} ({role})</span>
-          <button type="button" onClick={handleLogout}>Logout</button>
+          <div className="sidebar-nav">
+            <NavLink className="sidebar-link" to="/book">Book Parcel</NavLink>
+            <NavLink className="sidebar-link" to="/my-parcels">My Parcels</NavLink>
+            {role === 'agent' && <NavLink className="sidebar-link" to="/agent">Agent Panel</NavLink>}
+          </div>
+          <div className="sidebar-footer">
+            <div className="sidebar-user">
+              <span className="sidebar-user-name">{customer.name}</span>
+              <span className="sidebar-user-role">{role}</span>
+            </div>
+            <button type="button" className="sidebar-logout" onClick={handleLogout}>Logout</button>
+          </div>
         </>
       ) : (
-        <Link to="/">Login</Link>
+        <NavLink className="sidebar-link" to="/">Login</NavLink>
       )}
     </nav>
   );
