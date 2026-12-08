@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import ParcelCard from '../components/ParcelCard';
+import { useAuth } from '../context/AuthContext';
+
+const STATUSES = ['booked', 'in-transit', 'out-for-delivery', 'delivered', 'cancelled'];
+
+export default function MyParcelsPage() {
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+  const [parcels, setParcels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [cancelError, setCancelError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await api('/parcels/my', { token, signal: controller.signal });
+        setParcels(res.data);
+        setError('');
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (err.status === 401) {
+          logout();
+          navigate('/');
+          return;
+        }
+        setError('Unable to load your parcels. Please try again.');
+      } finally {
+        // an aborted (stale) request must not end the loading state of the new one
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    load();
+    return () => controller.abort();
+  }, [token, logout, navigate]);
+
+  // Filtered during render - no second copy of the list in state.
+  const visibleParcels = parcels.filter((p) => statusFilter === 'all' || p.status === statusFilter);
+
+  const handleCancel = async (trackingId) => {
+    const target = parcels.find((p) => p.trackingId === trackingId);
+    setCancelError('');
+    try {
+      const res = await api(`/parcels/${target._id}/cancel`, { method: 'PATCH', token });
+      // Replace only this parcel's status; every other object stays the same.
+      setParcels((current) =>
+        current.map((p) => (p._id === target._id ? { ...p, status: res.data.status } : p))
+      );
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+      setCancelError(err.message);
+    }
+  };
+
+  if (loading) return <p>Loading your parcels...</p>;
+  if (error) return <p className="error">{error}</p>;
+
+  return (
+    <section>
+      <h1>My Parcels</h1>
+      <label>
+        Filter by status{' '}
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="all">all</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </label>
+      {cancelError && <p className="error">{cancelError}</p>}
+      {visibleParcels.length === 0 && <p>No parcels to show.</p>}
+      <div className="grid">
+        {visibleParcels.map((p) => (
+          <ParcelCard
+            key={p._id}
+            trackingId={p.trackingId}
+            destinationCity={p.destinationCity}
+            weightKg={p.weightKg}
+            serviceType={p.serviceType}
+            status={p.status}
+            charge={p.charge}
+            onCancel={handleCancel}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
